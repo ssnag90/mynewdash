@@ -14,7 +14,11 @@
       backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
-    /* 아코디언 애니메이션용 */
+    .pinned-card {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.92));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+    }
     .accordion-content {
       max-height: 0;
       overflow: hidden;
@@ -22,7 +26,7 @@
       opacity: 0;
     }
     .accordion-content.open {
-      max-height: 1000px;
+      max-height: 1500px;
       opacity: 1;
       transition: max-height 0.4s ease-in, opacity 0.4s ease-in;
     }
@@ -39,67 +43,99 @@
       <h1 class="text-3xl font-extrabold text-white">프로젝트 통합 대시보드</h1>
       <p class="text-slate-400 text-sm mt-1">목표 달성을 위한 동시다발적 프로젝트 관리 시스템</p>
     </div>
-    <div>
-      <button onclick="openAddModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-medium text-sm transition-all shadow-lg shadow-indigo-500/20 flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="exportData()" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium text-xs transition-all border border-slate-700 flex items-center gap-1.5" title="데이터 백업">
+        <i class="fa-solid fa-download"></i> 백업
+      </button>
+      <label class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium text-xs transition-all border border-slate-700 flex items-center gap-1.5 cursor-pointer" title="데이터 복원">
+        <i class="fa-solid fa-upload"></i> 복원
+        <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+      </label>
+      <button onclick="openModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-medium text-sm transition-all shadow-lg shadow-indigo-500/20 flex items-center gap-2">
         <i class="fa-solid fa-plus"></i> 프로젝트 추가
       </button>
     </div>
   </header>
 
   <!-- 메인 컨텐츠 -->
-  <main class="max-w-5xl mx-auto">
-    <!-- 현황 요약 카드 -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-      <div class="glass-card p-4 rounded-2xl border-l-4 border-l-indigo-500">
-        <p class="text-xs text-slate-400 font-medium">전체 프로젝트</p>
-        <p class="text-2xl font-bold text-white mt-1" id="totalCount">0</p>
-      </div>
-      <div class="glass-card p-4 rounded-2xl border-l-4 border-l-emerald-500">
-        <p class="text-xs text-slate-400 font-medium">진행 중 (Active)</p>
-        <p class="text-2xl font-bold text-emerald-400 mt-1" id="activeCount">0</p>
-      </div>
-      <div class="glass-card p-4 rounded-2xl border-l-4 border-l-amber-500">
-        <p class="text-xs text-slate-400 font-medium">아이디어 (Backlog)</p>
-        <p class="text-2xl font-bold text-amber-400 mt-1" id="backlogCount">0</p>
-      </div>
-      <div class="glass-card p-4 rounded-2xl border-l-4 border-l-purple-500">
-        <p class="text-xs text-slate-400 font-medium">완료됨 (Done)</p>
-        <p class="text-2xl font-bold text-purple-400 mt-1" id="doneCount">0</p>
-      </div>
-    </div>
+  <main class="max-w-5xl mx-auto space-y-8">
 
-    <!-- 프로젝트 목록 컨테이너 (PC에서는 세로로 긴 목록형, 모바일은 반응형 카드) -->
-    <div id="projectList" class="space-y-4">
-      <!-- JavaScript로 동적 생성됨 -->
-    </div>
+    <!-- 상단 고정 폴더 영역 (살것 / 다이소 장봐야할것 & 해야할것) -->
+    <section aria-label="상단 고정 폴더">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+          <i class="fa-solid fa-thumbtack text-indigo-400"></i> 상단 고정 폴더
+        </div>
+        <button onclick="copyDailyAgenda()" class="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 font-medium bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20 transition-all">
+          <i class="fa-regular fa-paper-plane"></i> 오늘의 아젠다 텍스트 복사
+        </button>
+      </div>
+
+      <div id="pinnedFolders" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- JS로 동적 생성됨 -->
+      </div>
+    </section>
+
+    <!-- 현황 요약 카드 (클릭 시 필터링 작동) -->
+    <section>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div onclick="setFilter('ALL')" class="cursor-pointer glass-card p-4 rounded-2xl border-l-4 border-l-indigo-500 hover:bg-slate-800/70 transition-all" id="card-ALL">
+          <p class="text-xs text-slate-400 font-medium">전체 프로젝트</p>
+          <p class="text-2xl font-bold text-white mt-1" id="totalCount">0</p>
+        </div>
+        <div onclick="setFilter('Active')" class="cursor-pointer glass-card p-4 rounded-2xl border-l-4 border-l-emerald-500 hover:bg-slate-800/70 transition-all" id="card-Active">
+          <p class="text-xs text-slate-400 font-medium">진행 중 (Active)</p>
+          <p class="text-2xl font-bold text-emerald-400 mt-1" id="activeCount">0</p>
+        </div>
+        <div onclick="setFilter('Backlog')" class="cursor-pointer glass-card p-4 rounded-2xl border-l-4 border-l-amber-500 hover:bg-slate-800/70 transition-all" id="card-Backlog">
+          <p class="text-xs text-slate-400 font-medium">아이디어 (Backlog)</p>
+          <p class="text-2xl font-bold text-amber-400 mt-1" id="backlogCount">0</p>
+        </div>
+        <div onclick="setFilter('Done')" class="cursor-pointer glass-card p-4 rounded-2xl border-l-4 border-l-purple-500 hover:bg-slate-800/70 transition-all" id="card-Done">
+          <p class="text-xs text-slate-400 font-medium">완료됨 (Done)</p>
+          <p class="text-2xl font-bold text-purple-400 mt-1" id="doneCount">0</p>
+        </div>
+      </div>
+
+      <!-- 현재 필터 표시줄 -->
+      <div class="flex items-center justify-between mb-4 text-xs text-slate-400">
+        <div id="filterLabel">필터: <span class="text-white font-semibold">전체 보기</span></div>
+        <button onclick="expandAll()" class="hover:text-indigo-400 transition-colors">전체 펼치기 / 접기</button>
+      </div>
+
+      <!-- 프로젝트 목록 컨테이너 -->
+      <div id="projectList" class="space-y-4"></div>
+    </section>
   </main>
 
-  <!-- 새 프로젝트 추가 모달 -->
-  <div id="addModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+  <!-- 프로젝트 추가 / 수정 공용 모달 -->
+  <div id="projectModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="glass-card bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-6 shadow-2xl">
       <div class="flex justify-between items-center mb-5">
-        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+        <h3 class="text-xl font-bold text-white flex items-center gap-2" id="modalTitle">
           <i class="fa-solid fa-folder-plus text-indigo-400"></i> 새 프로젝트 추가
         </h3>
-        <button onclick="closeAddModal()" class="text-slate-400 hover:text-white text-lg">
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
+      <input type="hidden" id="editProjectId">
+
       <div class="space-y-4">
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">프로젝트 제목 *</label>
-          <input type="text" id="newTitle" placeholder="예: 6번 프로젝트 (스마트 홈 자동화)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+          <input type="text" id="inputTitle" placeholder="예: 06. 스마트 홈 자동화" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
         </div>
         
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">시작일자</label>
-            <input type="date" id="newStartDate" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <input type="date" id="inputStartDate" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">초기 상태</label>
-            <select id="newStatus" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <label class="block text-xs font-medium text-slate-300 mb-1">상태</label>
+            <select id="inputStatus" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
               <option value="Backlog">Backlog (아이디어)</option>
               <option value="Active" selected>Active (진행 중)</option>
               <option value="Done">Done (완료)</option>
@@ -109,7 +145,7 @@
 
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">난이도</label>
-          <select id="newDifficulty" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+          <select id="inputDifficulty" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
             <option value="초급">초급 🟢</option>
             <option value="초중급" selected>초중급 🟡</option>
             <option value="중고급">중고급 🔴</option>
@@ -118,25 +154,52 @@
 
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">핵심 설명 및 목표</label>
-          <textarea id="newDesc" rows="3" placeholder="어떤 프로젝트인지 간단히 설명해주세요." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+          <textarea id="inputDesc" rows="3" placeholder="어떤 프로젝트인지 간단히 설명해주세요." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none"></textarea>
         </div>
       </div>
 
       <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-800">
-        <button onclick="closeAddModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-medium transition-colors">취소</button>
-        <button onclick="saveNewProject()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors">생성하기</button>
+        <button onclick="closeModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-medium transition-colors">취소</button>
+        <button onclick="saveProjectForm()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors">저장하기</button>
       </div>
     </div>
   </div>
 
   <script>
-    // 오늘 날짜 문자열 (YYYY-MM-DD)
+    const escapeHTML = (str) => String(str || '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[m]);
+
     const getTodayStr = () => {
       const d = new Date();
-      return d.toISOString().split('T')[0];
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().split('T')[0];
     };
 
-    // 기본 프로젝트 데이터 (초기 설치시 제공)
+    // 상단 고정 폴더 초기 데이터
+    const initialPinnedFolders = [
+      {
+        id: "pin_shopping",
+        title: "살것 / 다이소 장봐야할것",
+        icon: "fa-cart-shopping",
+        badgeColor: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+        items: [
+          { text: "다이소 수납함 / 케이블 정리용 벨크로", done: false, date: getTodayStr() },
+          { text: "다이소 건전지 / 물티슈", done: false, date: getTodayStr() }
+        ]
+      },
+      {
+        id: "pin_todo",
+        title: "해야할것",
+        icon: "fa-list-check",
+        badgeColor: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+        items: [
+          { text: "오늘의 아젠다 및 캘린더 일정 점검", done: false, date: getTodayStr() },
+          { text: "진행 중 프로젝트 세부 태스크 업데이트", done: false, date: getTodayStr() }
+        ]
+      }
+    ];
+
     const initialProjects = [
       {
         id: "p1",
@@ -198,47 +261,178 @@
       }
     ];
 
+    let pinnedFolders = [];
     let projects = [];
-    let openAccordions = {}; // 아코디언 열림 상태 기억
+    let openAccordions = {};
+    let currentFilter = 'ALL';
 
     function init() {
-      const saved = localStorage.getItem('vibe_projects_v2');
-      if (saved) {
-        projects = JSON.parse(saved);
-      } else {
-        projects = [...initialProjects];
-        saveProjects();
-      }
-      render();
+      const savedPins = localStorage.getItem('vibe_pinned_v1');
+      pinnedFolders = savedPins ? JSON.parse(savedPins) : JSON.parse(JSON.stringify(initialPinnedFolders));
+
+      const savedProjects = localStorage.getItem('vibe_projects_v2');
+      projects = savedProjects ? JSON.parse(savedProjects) : [...initialProjects];
+
+      if (!savedPins) localStorage.setItem('vibe_pinned_v1', JSON.stringify(pinnedFolders));
+      if (!savedProjects) saveProjects();
+      else render();
+    }
+
+    function saveAll(rerender = true) {
+      localStorage.setItem('vibe_pinned_v1', JSON.stringify(pinnedFolders));
+      localStorage.setItem('vibe_projects_v2', JSON.stringify(projects));
+      if (rerender) render();
     }
 
     function saveProjects() {
-      localStorage.setItem('vibe_projects_v2', JSON.stringify(projects));
-      render();
+      saveAll(true);
     }
 
-    // 날짜로부터 경과 일수 계산 (D+N일)
     function getElapsedDays(startDateStr) {
       if (!startDateStr) return 'D+0';
       const start = new Date(startDateStr);
       const today = new Date();
-      // 시간 차이를 일(day)로 환산
       const diffTime = today.setHours(0,0,0,0) - start.setHours(0,0,0,0);
       const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
       return diffDays >= 0 ? `D+${diffDays}` : `D-${Math.abs(diffDays)}`;
     }
 
+    function setFilter(status) {
+      currentFilter = status;
+      render();
+    }
+
+    function expandAll() {
+      const anyClosed = projects.some(p => !openAccordions[p.id]);
+      projects.forEach(p => openAccordions[p.id] = anyClosed);
+      render();
+    }
+
+    function renderPinnedFolders() {
+      const pinContainer = document.getElementById('pinnedFolders');
+      pinContainer.innerHTML = '';
+
+      pinnedFolders.forEach(folder => {
+        const remainingCount = folder.items.filter(i => !i.done).length;
+        const card = document.createElement('div');
+        card.className = "pinned-card rounded-2xl p-4 shadow-xl flex flex-col justify-between";
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800/90">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg flex items-center justify-center border text-xs ${folder.badgeColor}">
+                  <i class="fa-solid ${folder.icon}"></i>
+                </span>
+                <h3 class="font-bold text-white text-sm">${escapeHTML(folder.title)}</h3>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium">
+                남은 항목 ${remainingCount}개
+              </span>
+            </div>
+
+            <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+              ${folder.items.length === 0 ? `
+                <p class="text-xs text-slate-500 py-3 text-center">등록된 항목이 없습니다.</p>
+              ` : folder.items.map((item, idx) => `
+                <div class="flex items-center justify-between bg-slate-900/70 hover:bg-slate-900 border border-slate-800/80 px-3 py-2 rounded-xl text-xs group">
+                  <label class="flex items-center gap-2.5 cursor-pointer flex-1 overflow-hidden pr-2 select-none">
+                    <input type="checkbox" ${item.done ? 'checked' : ''} onchange="togglePinItem('${folder.id}', ${idx})" class="rounded border-slate-700 text-indigo-600 focus:ring-0 bg-slate-800 w-3.5 h-3.5">
+                    <span class="truncate ${item.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHTML(item.text)}</span>
+                  </label>
+                  <button onclick="deletePinItem('${folder.id}', ${idx})" class="text-slate-600 hover:text-rose-400 opacity-70 group-hover:opacity-100 transition-opacity" title="삭제">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-800/70">
+            <input type="text" id="pinInput-${folder.id}" placeholder="${escapeHTML(folder.title)} 추가 후 엔터" class="bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 flex-1" onkeypress="if(event.key === 'Enter') addPinItem('${folder.id}')">
+            <button onclick="addPinItem('${folder.id}')" class="px-2.5 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/30 rounded-xl text-xs font-medium transition-colors">추가</button>
+          </div>
+        `;
+        pinContainer.appendChild(card);
+      });
+    }
+
+    function addPinItem(folderId) {
+      const input = document.getElementById(`pinInput-${folderId}`);
+      const text = input.value.trim();
+      if (!text) return;
+      const folder = pinnedFolders.find(f => f.id === folderId);
+      if (folder) {
+        folder.items.unshift({ text, done: false, date: getTodayStr() });
+        saveAll(true);
+      }
+    }
+
+    function togglePinItem(folderId, idx) {
+      const folder = pinnedFolders.find(f => f.id === folderId);
+      if (folder && folder.items[idx]) {
+        folder.items[idx].done = !folder.items[idx].done;
+        saveAll(true);
+      }
+    }
+
+    function deletePinItem(folderId, idx) {
+      const folder = pinnedFolders.find(f => f.id === folderId);
+      if (folder) {
+        folder.items.splice(idx, 1);
+        saveAll(true);
+      }
+    }
+
+    function copyDailyAgenda() {
+      const shopping = pinnedFolders.find(f => f.id === 'pin_shopping')?.items.filter(i => !i.done) || [];
+      const todos = pinnedFolders.find(f => f.id === 'pin_todo')?.items.filter(i => !i.done) || [];
+      const activeProjs = projects.filter(p => p.status === 'Active');
+
+      const summary = `[오늘의 아젠다 - ${getTodayStr()}]
+
+📌 해야할것
+${todos.length ? todos.map(i => `• ${i.text}`).join('\n') : '• 없음'}
+
+🛒 살것 / 다이소 장봐야할것
+${shopping.length ? shopping.map(i => `• ${i.text}`).join('\n') : '• 없음'}
+
+🚀 진행 중 프로젝트 (Active)
+${activeProjs.length ? activeProjs.map(p => `• ${p.title} (${getElapsedDays(p.startDate)})`).join('\n') : '• 없음'}`;
+
+      navigator.clipboard.writeText(summary).then(() => {
+        alert('오늘의 아젠다가 클립보드에 복사되었습니다!');
+      });
+    }
+
     function render() {
+      renderPinnedFolders();
+
       const container = document.getElementById('projectList');
       container.innerHTML = '';
 
       let active = 0, backlog = 0, done = 0;
-
       projects.forEach(p => {
         if (p.status === 'Active') active++;
         else if (p.status === 'Backlog') backlog++;
         else if (p.status === 'Done') done++;
+      });
 
+      document.getElementById('totalCount').innerText = projects.length;
+      document.getElementById('activeCount').innerText = active;
+      document.getElementById('backlogCount').innerText = backlog;
+      document.getElementById('doneCount').innerText = done;
+
+      ['ALL', 'Active', 'Backlog', 'Done'].forEach(st => {
+        const el = document.getElementById(`card-${st}`);
+        el.classList.toggle('ring-2', currentFilter === st);
+        el.classList.toggle('ring-indigo-500', currentFilter === st);
+      });
+      document.getElementById('filterLabel').innerHTML = `필터: <span class="text-white font-semibold">${currentFilter === 'ALL' ? '전체 보기' : currentFilter}</span>`;
+
+      const filtered = currentFilter === 'ALL' ? projects : projects.filter(p => p.status === currentFilter);
+
+      filtered.forEach(p => {
         const completedTasks = p.tasks.filter(t => t.done).length;
         const totalTasks = p.tasks.length;
         const progressPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
@@ -249,45 +443,46 @@
         itemDiv.className = "glass-card rounded-2xl p-5 transition-all shadow-xl border border-slate-800";
         
         itemDiv.innerHTML = `
-          <!-- 프로젝트 헤더 (클릭 시 아코디언 토글) -->
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer select-none" onclick="toggleAccordion('${p.id}')">
             <div class="flex items-start md:items-center gap-3.5">
-              <div class="mt-1 md:mt-0 text-slate-400 text-sm transition-transform duration-300 ${isOpen ? 'rotate-90 text-indigo-400' : ''}" id="arrow-${p.id}">
+              <div class="mt-1 md:mt-0 text-slate-400 text-sm transition-transform duration-300 ${isOpen ? 'rotate-90 text-indigo-400' : ''}">
                 <i class="fa-solid fa-chevron-right"></i>
               </div>
               <div>
                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                  <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${getStatusBadge(p.status)}">${p.status}</span>
-                  <span class="text-xs text-slate-400 font-medium bg-slate-800/80 px-2 py-0.5 rounded-md">시작일: ${p.startDate || '미지정'} (${elapsed})</span>
-                  <span class="text-xs text-slate-400">${p.difficulty}</span>
+                  <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${getStatusBadge(p.status)}">${escapeHTML(p.status)}</span>
+                  <span class="text-xs text-slate-400 font-medium bg-slate-800/80 px-2 py-0.5 rounded-md">시작일: ${escapeHTML(p.startDate || '미지정')} (${elapsed})</span>
+                  <span class="text-xs text-slate-400">${escapeHTML(p.difficulty)}</span>
                 </div>
-                <h2 class="text-lg font-bold text-white">${p.title}</h2>
-                <p class="text-slate-400 text-xs mt-0.5 line-clamp-1">${p.desc}</p>
+                <h2 class="text-lg font-bold text-white">${escapeHTML(p.title)}</h2>
+                <p class="text-slate-400 text-xs mt-0.5 line-clamp-1">${escapeHTML(p.desc)}</p>
               </div>
             </div>
 
-            <!-- 우측 진행률 및 상태 변경 -->
-            <div class="flex items-center justify-between md:justify-end gap-4 border-t md:border-t-0 pt-3 md:pt-0 border-slate-800/80" onclick="event.stopPropagation()">
-              <div class="text-right">
+            <div class="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 pt-3 md:pt-0 border-slate-800/80" onclick="event.stopPropagation()">
+              <div class="text-right mr-1">
                 <div class="text-xs text-slate-400 mb-1">진행도 <span class="text-slate-200 font-bold">${progressPercent}%</span> (${completedTasks}/${totalTasks})</div>
-                <div class="w-28 bg-slate-800 rounded-full h-1.5 overflow-hidden inline-block">
+                <div class="w-24 bg-slate-800 rounded-full h-1.5 overflow-hidden inline-block">
                   <div class="bg-indigo-500 h-1.5 rounded-full transition-all duration-300" style="width: ${progressPercent}%"></div>
                 </div>
               </div>
 
-              <select onchange="changeStatus('${p.id}', this.value)" class="bg-slate-800 text-xs text-slate-300 border border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none">
+              <select onchange="changeStatus('${p.id}', this.value)" class="bg-slate-800 text-xs text-slate-300 border border-slate-700 rounded-lg px-2 py-1.5 focus:outline-none">
                 <option value="Backlog" ${p.status === 'Backlog' ? 'selected' : ''}>Backlog</option>
                 <option value="Active" ${p.status === 'Active' ? 'selected' : ''}>Active</option>
                 <option value="Done" ${p.status === 'Done' ? 'selected' : ''}>Done</option>
               </select>
 
-              <button onclick="deleteProject('${p.id}')" class="text-slate-500 hover:text-rose-400 text-xs transition-colors p-1" title="프로젝트 삭제">
+              <button onclick="openModal('${p.id}')" class="text-slate-500 hover:text-indigo-400 text-xs transition-colors p-1.5" title="프로젝트 수정">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+
+              <button onclick="deleteProject('${p.id}')" class="text-slate-500 hover:text-rose-400 text-xs transition-colors p-1.5" title="프로젝트 삭제">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </div>
           </div>
 
-          <!-- 아코디언 세부 목록 영역 -->
           <div id="content-${p.id}" class="accordion-content ${isOpen ? 'open' : ''}">
             <div class="mt-4 pt-4 border-t border-slate-800/80 space-y-3">
               <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
@@ -295,16 +490,15 @@
                 <span class="text-indigo-400 font-normal">클릭하여 완료 체크</span>
               </div>
 
-              <!-- 미완료 태스크 리스트 -->
               <div class="space-y-2">
                 ${p.tasks.map((task, idx) => !task.done ? `
                   <div class="flex items-center justify-between bg-slate-900/60 border border-slate-800/80 px-3 py-2.5 rounded-xl group text-xs">
                     <label class="flex items-center gap-2.5 cursor-pointer text-slate-200 hover:text-white select-none overflow-hidden pr-2 flex-1">
                       <input type="checkbox" onchange="toggleTask('${p.id}', ${idx})" class="rounded border-slate-700 text-indigo-600 focus:ring-0 bg-slate-800 w-4 h-4">
-                      <span class="truncate">${task.text}</span>
+                      <span class="truncate">${escapeHTML(task.text)}</span>
                     </label>
                     <div class="flex items-center gap-3">
-                      <span class="text-[10px] text-slate-500 bg-slate-800 px-2 py-0.5 rounded">${task.date || '날짜없음'} (${getElapsedDays(task.date)})</span>
+                      <span class="text-[10px] text-slate-500 bg-slate-800 px-2 py-0.5 rounded">${escapeHTML(task.date || '날짜없음')} (${getElapsedDays(task.date)})</span>
                       <button onclick="deleteTask('${p.id}', ${idx})" class="text-slate-600 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity">
                         <i class="fa-solid fa-xmark text-sm"></i>
                       </button>
@@ -313,7 +507,6 @@
                 ` : '').join('')}
               </div>
 
-              <!-- 완료된 태스크 접어보기 (아코디언 내부 토글) -->
               ${p.tasks.some(t => t.done) ? `
                 <div class="mt-3 pt-2 border-t border-slate-800/50">
                   <details class="group text-xs">
@@ -326,10 +519,10 @@
                         <div class="flex items-center justify-between bg-slate-950/40 border border-slate-900 px-3 py-2 rounded-xl text-xs opacity-75">
                           <label class="flex items-center gap-2.5 cursor-pointer text-slate-400 select-none overflow-hidden pr-2 flex-1">
                             <input type="checkbox" checked onchange="toggleTask('${p.id}', ${idx})" class="rounded border-slate-700 text-indigo-600 focus:ring-0 bg-slate-800 w-4 h-4">
-                            <span class="line-through truncate">${task.text}</span>
+                            <span class="line-through truncate">${escapeHTML(task.text)}</span>
                           </label>
                           <div class="flex items-center gap-3">
-                            <span class="text-[10px] text-slate-600 bg-slate-900 px-2 py-0.5 rounded">${task.date || ''}</span>
+                            <span class="text-[10px] text-slate-600 bg-slate-900 px-2 py-0.5 rounded">${escapeHTML(task.date || '')}</span>
                             <button onclick="deleteTask('${p.id}', ${idx})" class="text-slate-600 hover:text-rose-400">
                               <i class="fa-solid fa-xmark text-sm"></i>
                             </button>
@@ -341,13 +534,11 @@
                 </div>
               ` : ''}
 
-              <!-- 세부 태스크 추가 입력창 -->
               <div class="flex items-center gap-2 mt-3 pt-2">
                 <input type="text" id="newTaskInput-${p.id}" placeholder="+ 새로운 세부 태스크 입력 후 엔터" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 flex-1" onkeypress="if(event.key === 'Enter') addTask('${p.id}')">
                 <button onclick="addTask('${p.id}')" class="px-3 py-2 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 rounded-xl text-xs font-medium transition-colors">추가</button>
               </div>
 
-              <!-- AI Context 복사 버튼 -->
               <div class="flex justify-end pt-2">
                 <button onclick="copyContext('${p.id}')" class="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium bg-indigo-500/10 px-3 py-1.5 rounded-lg border border-indigo-500/20 transition-all">
                   <i class="fa-regular fa-copy"></i> 이 프로젝트 AI Context 복사
@@ -358,12 +549,6 @@
         `;
         container.appendChild(itemDiv);
       });
-
-      // 요약 수치 업데이트
-      document.getElementById('totalCount').innerText = projects.length;
-      document.getElementById('activeCount').innerText = active;
-      document.getElementById('backlogCount').innerText = backlog;
-      document.getElementById('doneCount').innerText = done;
     }
 
     function getStatusBadge(status) {
@@ -372,58 +557,73 @@
       return 'bg-purple-500/10 text-purple-400 border border-purple-500/20';
     }
 
-    // 아코디언 토글
     function toggleAccordion(projId) {
       openAccordions[projId] = !openAccordions[projId];
       render();
     }
 
-    // 모달 관리
-    function openAddModal() {
-      document.getElementById('newStartDate').value = getTodayStr();
-      document.getElementById('addModal').classList.remove('hidden');
-      document.getElementById('addModal').classList.add('flex');
-    }
+    function openModal(projId = null) {
+      const modal = document.getElementById('projectModal');
+      const titleEl = document.getElementById('modalTitle');
+      document.getElementById('editProjectId').value = projId || '';
 
-    function closeAddModal() {
-      document.getElementById('addModal').classList.add('hidden');
-      document.getElementById('addModal').classList.remove('flex');
-      document.getElementById('newTitle').value = '';
-      document.getElementById('newDesc').value = '';
-    }
-
-    // 신규 프로젝트 생성
-    function saveNewProject() {
-      const title = document.getElementById('newTitle').value.trim();
-      if (!title) {
-        alert('프로젝트 제목을 입력해 주세요.');
-        return;
+      if (projId) {
+        const p = projects.find(item => item.id === projId);
+        if (!p) return;
+        titleEl.innerHTML = `<i class="fa-solid fa-pen text-indigo-400"></i> 프로젝트 정보 수정`;
+        document.getElementById('inputTitle').value = p.title;
+        document.getElementById('inputStartDate').value = p.startDate;
+        document.getElementById('inputStatus').value = p.status;
+        document.getElementById('inputDifficulty').value = p.difficulty;
+        document.getElementById('inputDesc').value = p.desc;
+      } else {
+        titleEl.innerHTML = `<i class="fa-solid fa-folder-plus text-indigo-400"></i> 새 프로젝트 추가`;
+        document.getElementById('inputTitle').value = '';
+        document.getElementById('inputStartDate').value = getTodayStr();
+        document.getElementById('inputStatus').value = 'Active';
+        document.getElementById('inputDifficulty').value = '초중급';
+        document.getElementById('inputDesc').value = '';
       }
 
-      const difficulty = document.getElementById('newDifficulty').value;
-      const status = document.getElementById('newStatus').value;
-      const startDate = document.getElementById('newStartDate').value || getTodayStr();
-      const desc = document.getElementById('newDesc').value.trim() || '목표가 작성되지 않았습니다.';
-
-      const newProj = {
-        id: 'p_' + Date.now(),
-        title: title,
-        difficulty: difficulty,
-        status: status,
-        startDate: startDate,
-        desc: desc,
-        tasks: [
-          { text: "프로젝트 초기 기획 및 세팅 완료", done: false, date: getTodayStr() }
-        ]
-      };
-
-      projects.unshift(newProj);
-      openAccordions[newProj.id] = true; // 새로 만든 건 바로 펼쳐주기
-      saveProjects();
-      closeAddModal();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
-    // 태스크 관리 함수들
+    function closeModal() {
+      const modal = document.getElementById('projectModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveProjectForm() {
+      const title = document.getElementById('inputTitle').value.trim();
+      if (!title) return alert('프로젝트 제목을 입력해 주세요.');
+
+      const editId = document.getElementById('editProjectId').value;
+      const difficulty = document.getElementById('inputDifficulty').value;
+      const status = document.getElementById('inputStatus').value;
+      const startDate = document.getElementById('inputStartDate').value || getTodayStr();
+      const desc = document.getElementById('inputDesc').value.trim() || '목표가 작성되지 않았습니다.';
+
+      if (editId) {
+        const idx = projects.findIndex(p => p.id === editId);
+        if (idx !== -1) {
+          projects[idx] = { ...projects[idx], title, difficulty, status, startDate, desc };
+        }
+      } else {
+        const newProj = {
+          id: 'p_' + Date.now(),
+          title, difficulty, status, startDate, desc,
+          tasks: [{ text: "프로젝트 초기 기획 및 세팅 완료", done: false, date: getTodayStr() }]
+        };
+        projects.unshift(newProj);
+        openAccordions[newProj.id] = true;
+      }
+
+      saveProjects();
+      closeModal();
+    }
+
     function toggleTask(projId, taskIdx) {
       const proj = projects.find(p => p.id === projId);
       if (proj) {
@@ -438,7 +638,7 @@
       if (text) {
         const proj = projects.find(p => p.id === projId);
         if (proj) {
-          proj.tasks.push({ text: text, done: false, date: getTodayStr() });
+          proj.tasks.push({ text, done: false, date: getTodayStr() });
           saveProjects();
         }
       }
@@ -485,7 +685,40 @@ ${p.tasks.map(t => `  * [${t.done ? 'X' : ' '}] ${t.text} (${t.date})`).join('\n
       });
     }
 
-    // 앱 시작
+    function exportData() {
+      const payload = { pinnedFolders, projects };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `vibe_dashboard_${getTodayStr()}.json`;
+      a.click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            projects = imported;
+            saveAll(true);
+            alert('프로젝트 데이터가 복원되었습니다.');
+          } else if (imported && Array.isArray(imported.projects)) {
+            projects = imported.projects;
+            if (Array.isArray(imported.pinnedFolders)) pinnedFolders = imported.pinnedFolders;
+            saveAll(true);
+            alert('대시보드 전체 데이터가 복원되었습니다.');
+          }
+        } catch {
+          alert('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
     init();
   </script>
 </body>
